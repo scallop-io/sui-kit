@@ -227,6 +227,39 @@ describe("SuiTxBlock.moveCall", () => {
 		expect(tx.getData().inputs[0].$kind).toBe("UnresolvedObject");
 		expect(tx.getData().inputs[1].$kind).toBe("Pure");
 	});
+
+	// Third-party clients (e.g. Pyth's SuiPythClient) receive a SuiTxBlock typed as
+	// Transaction and call the base object form, so it must not be rejected.
+	it("accepts the base Transaction object form", () => {
+		const tx = new SuiTxBlock();
+		tx.moveCall({
+			target: "0x2::coin::zero",
+			arguments: [],
+			typeArguments: ["0x2::sui::SUI"],
+		});
+
+		const [command] = tx.getData().commands;
+		expect(command.$kind).toBe("MoveCall");
+		expect(command.MoveCall?.function).toBe("zero");
+		expect(command.MoveCall?.typeArguments).toEqual(["0x2::sui::SUI"]);
+	});
+});
+
+describe("SuiTxBlock type compatibility", () => {
+	// Callers pass a SuiTxBlock to APIs typed as Transaction; this fails to
+	// compile (checked by `test:typecheck`) if an override breaks assignability.
+	it("is assignable to Transaction", () => {
+		const tx: Transaction = new SuiTxBlock();
+		expect(tx).toBeInstanceOf(SuiTxBlock);
+	});
+
+	it("lets splitCoins results be destructured per amount", () => {
+		const tx = new SuiTxBlock();
+		const [a, b] = tx.splitCoins(tx.gas, [1, 2]);
+
+		expect(a).toBeDefined();
+		expect(b).toBeDefined();
+	});
 });
 
 describe("SuiTxBlock (simple coverage)", () => {

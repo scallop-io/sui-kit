@@ -1,4 +1,4 @@
-import { Transaction } from "@mysten/sui/transactions";
+import { Transaction, type TransactionResult } from "@mysten/sui/transactions";
 import { SUI_SYSTEM_STATE_OBJECT_ID } from "@mysten/sui/utils";
 import type {
 	SuiAddressArg,
@@ -16,7 +16,7 @@ import {
 } from "./util.js";
 
 export class SuiTxBlock extends Transaction {
-	constructor(tx?: Transaction) {
+	constructor(tx?: Transaction | SuiTxBlock) {
 		super();
 		// `Transaction` keeps its state in private fields, so the only way to copy
 		// an existing transaction is to let the base class build the copy and then
@@ -43,11 +43,13 @@ export class SuiTxBlock extends Transaction {
 		return SuiTxBlock.adopt(Transaction.fromKind(tx));
 	}
 
-	// @ts-expect-error - intentionally narrows the base `Transaction.moveCall`
-	splitCoins(coin: SuiObjectArg, amounts: SuiAmountsArg[]) {
+	splitCoins<const Amounts extends SuiAmountsArg[]>(
+		coin: SuiObjectArg,
+		amounts: Amounts,
+	) {
 		return super.splitCoins(
 			convertObjArg(this, coin),
-			convertAmounts(this, amounts),
+			convertAmounts(this, amounts) as unknown as Amounts,
 		);
 	}
 
@@ -71,17 +73,25 @@ export class SuiTxBlock extends Transaction {
 	 * @param args the arguments of the move call, such as `['0x1', '0x2']`
 	 * @param typeArgs the type arguments of the move call, such as `['0x2::sui::SUI']`
 	 */
-	// @ts-expect-error - intentionally narrows the base `Transaction.moveCall`
-	// signature to this positional form; the object form is not supported here.
 	moveCall(
 		target: string,
+		args?: (SuiTxArg | SuiVecTxArg | SuiObjectArg | SuiAmountsArg)[],
+		typeArgs?: string[],
+	): TransactionResult;
+	/** The base `Transaction.moveCall` object form, delegated to as-is. */
+	moveCall(input: Parameters<Transaction["moveCall"]>[0]): TransactionResult;
+	moveCall(
+		targetOrInput: string | Parameters<Transaction["moveCall"]>[0],
 		args: (SuiTxArg | SuiVecTxArg | SuiObjectArg | SuiAmountsArg)[] = [],
 		typeArgs: string[] = [],
 	) {
+		if (typeof targetOrInput !== "string") {
+			return super.moveCall(targetOrInput);
+		}
 		// a regex for pattern `${string}::${string}::${string}`
 		const regex =
 			/(?<package>[a-zA-Z0-9]+)::(?<module>[a-zA-Z0-9_]+)::(?<function>[a-zA-Z0-9_]+)/;
-		const match = target.match(regex);
+		const match = targetOrInput.match(regex);
 		if (match === null)
 			throw new Error(
 				// biome-ignore lint/suspicious/noTemplateCurlyInString: Intended error message format
@@ -89,7 +99,7 @@ export class SuiTxBlock extends Transaction {
 			);
 		const convertedArgs = convertArgs(this, args);
 		return super.moveCall({
-			target: target as `${string}::${string}::${string}`,
+			target: targetOrInput as `${string}::${string}::${string}`,
 			arguments: convertedArgs,
 			typeArguments: typeArgs,
 		} as Parameters<Transaction["moveCall"]>[0]);

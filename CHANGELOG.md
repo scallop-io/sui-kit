@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [3.0.1](https://github.com/scallop-io/sui-kit/compare/v3.0.0...v3.0.1) (2026-12-02)
+
+### Added
+
+- `SuiTxBlock.moveCall` now also accepts the base `Transaction` object form (`{ target, arguments, typeArguments }`), so third-party clients such as Pyth's `SuiPythClient` work with a `SuiTxBlock` ([19a4065](https://github.com/scallop-io/sui-kit/commit/19a4065))
+- Allow `@mysten/sui` `^3.0.0` as a peer dependency ([ad931fb](https://github.com/scallop-io/sui-kit/commit/ad931fb))
+
+### Fixed
+
+- `SuiTxBlock.splitCoins` is now generic, so a `SuiTxBlock` is assignable to `Transaction` and results can be destructured per amount ([19a4065](https://github.com/scallop-io/sui-kit/commit/19a4065))
+- Bump `@mysten/bcs` to `^2.1.4` to match `@mysten/sui@3`; two `@mysten/bcs` copies made `SerializedBcs` types incompatible ([ad931fb](https://github.com/scallop-io/sui-kit/commit/ad931fb))
+
 ### [2.2.0](https://github.com/scallop-io/sui-kit/compare/v2.1.0...v2.2.0) (2026-07-06)
 
 ### Added

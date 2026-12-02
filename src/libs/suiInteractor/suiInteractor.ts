@@ -1,5 +1,6 @@
 import type { ClientWithCoreApi, SuiClientTypes } from "@mysten/sui/client";
 import { SuiGrpcClient, type SuiGrpcClientOptions } from "@mysten/sui/grpc";
+import type { Transaction } from "@mysten/sui/transactions";
 import type { NetworkType, SuiInteractorParams } from "../../types/index.js";
 import { SuiOwnedObject, SuiSharedObject } from "../suiModel/index.js";
 import { batch, delay } from "./util.js";
@@ -40,13 +41,26 @@ export type SuiObjectData = SuiClientTypes.Object<{
 export type SuiObjectDataOptions = SuiClientTypes.ObjectInclude;
 
 // Simulate transaction response type
-export type SimulateTransactionResponse =
-	SuiClientTypes.SimulateTransactionResult<{
-		effects: true;
-		events: true;
-		balanceChanges: true;
-		commandResults: true;
-	}>;
+export type SimulateTransactionInclude =
+	SuiClientTypes.SimulateTransactionInclude;
+
+export type DefaultSimulateInclude = {
+	effects: true;
+	events: true;
+	balanceChanges: true;
+	commandResults: true;
+};
+
+const DEFAULT_SIMULATE_INCLUDE: DefaultSimulateInclude = {
+	effects: true,
+	events: true,
+	balanceChanges: true,
+	commandResults: true,
+};
+
+export type SimulateTransactionResponse<
+	Include extends SimulateTransactionInclude = DefaultSimulateInclude,
+> = SuiClientTypes.SimulateTransactionResult<Include>;
 
 /**
  * Encapsulates all functions that interact with the sui sdk
@@ -160,19 +174,21 @@ export class SuiInteractor {
 		throw new Error("Failed to send transaction with all fullnodes");
 	}
 
-	async dryRunTx(
-		transactionBlock: Uint8Array,
-	): Promise<SimulateTransactionResponse> {
+	/**
+	 * @param transactionBlock the transaction to simulate
+	 * @param include what to return, replaces the default (effects, events, balanceChanges, commandResults)
+	 */
+	async dryRunTx<
+		Include extends SimulateTransactionInclude = DefaultSimulateInclude,
+	>(
+		transactionBlock: Uint8Array | Transaction,
+		include?: Include,
+	): Promise<SimulateTransactionResponse<Include>> {
 		for (const clientIdx in this.clients) {
 			try {
 				return await this.clients[clientIdx].core.simulateTransaction({
 					transaction: transactionBlock,
-					include: {
-						effects: true,
-						events: true,
-						balanceChanges: true,
-						commandResults: true,
-					},
+					include: include ?? (DEFAULT_SIMULATE_INCLUDE as unknown as Include),
 				});
 			} catch (err) {
 				console.warn(

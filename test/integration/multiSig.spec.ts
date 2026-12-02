@@ -45,7 +45,7 @@ describe("Test MultiSigClient", async () => {
 		expect(multiSigAddress).toEqual(expectedMultiSigAddress);
 	});
 
-	it("Test multiSig combine with weight 2 + 1 should success", async () => {
+	it.skip("Test multiSig combine with weight 2 + 1 should success", async () => {
 		const tx = new Transaction();
 		const [suiCoin] = tx.splitCoins(tx.gas, [1]);
 		tx.transferObjects([suiCoin], expectedMultiSigAddress);

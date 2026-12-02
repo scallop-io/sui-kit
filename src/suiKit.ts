@@ -3,11 +3,11 @@
  */
 
 import type { ClientWithCoreApi } from "@mysten/sui/client";
-import type { Transaction } from "@mysten/sui/transactions";
-import { normalizeStructTag, SUI_TYPE_ARG } from "@mysten/sui/utils";
+import { coinWithBalance, type Transaction } from "@mysten/sui/transactions";
 import { SuiAccountManager } from "./libs/suiAccountManager/index.js";
 import {
 	getFullnodeUrl,
+	type SimulateTransactionInclude,
 	type SimulateTransactionResponse,
 	SuiInteractor,
 	type SuiObjectDataOptions,
@@ -25,6 +25,12 @@ import type {
 	SuiTxArg,
 	SuiVecTxArg,
 } from "./types/index.js";
+
+const DERIVE_PATH_KEYS = [
+	"accountIndex",
+	"isExternal",
+	"addressIndex",
+] satisfies (keyof DerivePathParams)[];
 
 /**
  * @class SuiKit
@@ -171,16 +177,47 @@ export class SuiKit {
 		return this.suiInteractor.sendTx(bytes, signature);
 	}
 
+	/**
+	 * Simulate the transaction on-chain without submitting it, so no gas is charged.
+	 * The transaction is passed to `simulateTransaction` as-is and built by the client.
+	 * Accepts `(tx)`, `(tx, derivePathParams)`, `(tx, include)` or `(tx, derivePathParams, include)`.
+	 * `include` replaces the default (effects, events, balanceChanges, commandResults).
+	 * @returns the effects and events of the transaction, such as object changes, gas cost, event emitted.
+	 */
 	async dryRunTxn(
 		tx: Uint8Array | Transaction | SuiTxBlock,
 		derivePathParams?: DerivePathParams,
-	): Promise<SimulateTransactionResponse> {
+	): Promise<SimulateTransactionResponse>;
+	async dryRunTxn<Include extends SimulateTransactionInclude>(
+		tx: Uint8Array | Transaction | SuiTxBlock,
+		include: Include,
+	): Promise<SimulateTransactionResponse<Include>>;
+	async dryRunTxn<Include extends SimulateTransactionInclude>(
+		tx: Uint8Array | Transaction | SuiTxBlock,
+		derivePathParams: DerivePathParams | undefined,
+		include: Include,
+	): Promise<SimulateTransactionResponse<Include>>;
+	async dryRunTxn(
+		tx: Uint8Array | Transaction | SuiTxBlock,
+		arg2?: DerivePathParams | SimulateTransactionInclude,
+		arg3?: SimulateTransactionInclude,
+	): Promise<unknown> {
+		// With two arguments, the second is `derivePathParams` if it has any of its keys
+		const isDerivePathParams =
+			arg3 !== undefined ||
+			arg2 === undefined ||
+			DERIVE_PATH_KEYS.some((key) => key in arg2);
+		const derivePathParams = isDerivePathParams
+			? (arg2 as DerivePathParams | undefined)
+			: undefined;
+		const include = arg3 ?? (isDerivePathParams ? undefined : arg2);
 		if (tx instanceof SuiTxBlock) {
 			tx.setSender(this.getAddress(derivePathParams));
 		}
-		const txBytes =
-			tx instanceof Uint8Array ? tx : await tx.build({ client: this.client });
-		return this.suiInteractor.dryRunTx(txBytes);
+		return this.suiInteractor.dryRunTx(
+			tx,
+			include as SimulateTransactionInclude | undefined,
+		);
 	}
 
 	/**
@@ -278,23 +315,20 @@ export class SuiKit {
 	) {
 		const tx = new SuiTxBlock();
 		const owner = this.accountManager.getAddress(derivePathParams);
-		const totalAmount = amounts.reduce((a, b) => a + b, 0);
-		if (normalizeStructTag(coinType) === normalizeStructTag(SUI_TYPE_ARG)) {
-			tx.transferSuiToMany(recipients, amounts);
-		} else {
-			const coins = await this.suiInteractor.selectCoins(
-				owner,
-				totalAmount,
-				coinType,
-			);
-
-			tx.transferCoinToMany(
-				coins.map((coin) => ("objectId" in coin ? tx.objectRef(coin) : coin)),
-				owner,
-				recipients,
-				amounts,
+		if (recipients.length !== amounts.length) {
+			throw new Error(
+				"transferCoinToMany: recipients.length !== amounts.length",
 			);
 		}
+		// `coinWithBalance` resolves at build time from coin objects and address
+		// balance, so wallets holding only address balance also work.
+		tx.setSenderIfNotSet(owner);
+		recipients.forEach((recipient, i) => {
+			tx.transferObjects(
+				[coinWithBalance({ type: coinType, balance: amounts[i] })(tx)],
+				recipient,
+			);
+		});
 
 		return sign
 			? ((await this.signAndSendTxn(
@@ -341,18 +375,18 @@ export class SuiKit {
 	async transferObjects<S extends boolean>(
 		objects: SuiObjectArg[],
 		recipient: string,
-		sign?: S,
+		signAndSend?: S,
 		derivePathParams?: DerivePathParams,
 	): Promise<SuiKitReturnType<S>>;
 	async transferObjects<S extends boolean>(
 		objects: SuiObjectArg[],
 		recipient: string,
-		sign: S = true as S,
+		signAndSend: S = true as S,
 		derivePathParams?: DerivePathParams,
 	) {
 		const tx = new SuiTxBlock();
 		tx.transferObjects(objects, recipient);
-		return sign ? await this.signAndSendTxn(tx, derivePathParams) : tx;
+		return signAndSend ? await this.signAndSendTxn(tx, derivePathParams) : tx;
 	}
 
 	async moveCall(callParams: {
@@ -423,31 +457,12 @@ export class SuiKit {
 	}
 
 	/**
-	 * Execute the transaction with on-chain data but without really submitting. Useful for querying the effects of a transaction.
-	 * Since the transaction is not submitted, its gas cost is not charged.
-	 * @param tx the transaction to execute
-	 * @param derivePathParams the derive path params
-	 * @returns the effects and events of the transaction, such as object changes, gas cost, event emitted.
+	 * @deprecated Use {@link SuiKit.dryRunTxn}, which has the same behavior.
 	 */
 	async inspectTxn(
 		tx: Uint8Array | Transaction | SuiTxBlock,
 		derivePathParams?: DerivePathParams,
 	): Promise<SimulateTransactionResponse> {
-		if (tx instanceof SuiTxBlock) {
-			tx.setSender(this.getAddress(derivePathParams));
-		}
-		const txBytes =
-			tx instanceof Uint8Array ? tx : await tx.build({ client: this.client });
-
-		return this.suiInteractor.currentClient.core.simulateTransaction({
-			transaction: txBytes,
-			include: {
-				effects: true,
-				events: true,
-				balanceChanges: true,
-				commandResults: true,
-			},
-			checksEnabled: false,
-		});
+		return this.dryRunTxn(tx, derivePathParams);
 	}
 }

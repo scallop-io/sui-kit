@@ -1,5 +1,7 @@
 export {
+	type DefaultSimulateInclude,
 	getFullnodeUrl,
+	type SimulateTransactionInclude,
 	type SimulateTransactionResponse,
 	SuiInteractor,
 	type SuiObjectData,

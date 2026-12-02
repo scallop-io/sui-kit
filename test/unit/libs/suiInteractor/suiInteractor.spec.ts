@@ -97,7 +97,7 @@ describe("SuiInteractor", () => {
 		).resolves.toBe(result);
 	});
 
-	it("should try all clients and throw if all fail in dryRunTx", async () => {
+	it("should try all clients and throw if all fail in dryRunTxn", async () => {
 		client0.core.simulateTransaction.mockRejectedValue(new Error("fail"));
 		client1.core.simulateTransaction.mockRejectedValue(new Error("fail"));
 		await expect(interactor.dryRunTx(new Uint8Array())).rejects.toThrow(
@@ -105,7 +105,7 @@ describe("SuiInteractor", () => {
 		);
 	});
 
-	it("should return result if a client succeeds in dryRunTx", async () => {
+	it("should return result if a client succeeds in dryRunTxn", async () => {
 		const result = { $kind: "Transaction", Transaction: { digest: "ok" } };
 		client0.core.simulateTransaction.mockRejectedValue(new Error("fail"));
 		client1.core.simulateTransaction.mockResolvedValue(result);

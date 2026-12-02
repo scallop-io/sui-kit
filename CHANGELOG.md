@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.0.0](https://github.com/scallop-io/sui-kit/compare/v3.0.0...v4.0.0) (2026-12-02)
+
+### Added
+
+- `SuiTxBlock.moveCall` now also accepts the base `Transaction` object form (`{ target, arguments, typeArguments }`), so third-party clients such as Pyth's `SuiPythClient` work with a `SuiTxBlock` ([19a4065](https://github.com/scallop-io/sui-kit/commit/19a4065d2645fb86e8597354f8424c28b70ed72c))
+- `dryRunTxn` and `SuiInteractor.dryRunTx` accept an optional `include`, as `(tx, include)` or `(tx, derivePathParams, include)` ([9e22f6d](https://github.com/scallop-io/sui-kit/commit/9e22f6d98fc5fe973dfbd0b196219d62bb5a77ae))
+
+### Changed
+
+- **BREAKING:** require `@mysten/sui` `^3.0.0` as a peer dependency; 2.x is no longer supported ([ad931fb](https://github.com/scallop-io/sui-kit/commit/ad931fb80c792e8855ac6cd900702681ba512164), [5798f74](https://github.com/scallop-io/sui-kit/commit/5798f74960e4523a96a7574a5cadb9f1c25c4265))
+- **BREAKING:** `dryRunTxn` and `inspectTxn` simulate with checks on (previously `inspectTxn` used `checksEnabled: false`), so wallets with only address balance work, but non-public Move functions can no longer be simulated ([9e22f6d](https://github.com/scallop-io/sui-kit/commit/9e22f6d98fc5fe973dfbd0b196219d62bb5a77ae))
+- Bump `@scure/bip39` to `^2.4.0` and `@mysten/bcs` to `^2.1.4` ([5798f74](https://github.com/scallop-io/sui-kit/commit/5798f74960e4523a96a7574a5cadb9f1c25c4265), [ad931fb](https://github.com/scallop-io/sui-kit/commit/ad931fb80c792e8855ac6cd900702681ba512164))
+
+### Deprecated
+
+- `inspectTxn`; use `dryRunTxn` ([9e22f6d](https://github.com/scallop-io/sui-kit/commit/9e22f6d98fc5fe973dfbd0b196219d62bb5a77ae))
+
+### Fixed
+
+- `transferCoinToMany` now spends from address balance as well as coin objects (via `coinWithBalance`), for SUI and other coins ([9e22f6d](https://github.com/scallop-io/sui-kit/commit/9e22f6d98fc5fe973dfbd0b196219d62bb5a77ae))
+- `SuiTxBlock.splitCoins` is now generic, so a `SuiTxBlock` is assignable to `Transaction` and results can be destructured per amount ([19a4065](https://github.com/scallop-io/sui-kit/commit/19a4065d2645fb86e8597354f8424c28b70ed72c))
+- Test gate script finds the repo-local `vitest` binary ([9e0bd24](https://github.com/scallop-io/sui-kit/commit/9e0bd24993ed39a26395ad25aadc96df129fde47))
+
+### [3.0.0](https://github.com/scallop-io/sui-kit/compare/v2.2.0...v3.0.0) (2026-07-28)
+
+### Changed
+
+- **BREAKING:** `SuiTxBlock` now extends `Transaction` instead of wrapping it; `.txBlock` is removed and the constructor, `from` and `fromKind` copy semantics changed ([6934c1c](https://github.com/scallop-io/sui-kit/commit/6934c1c56aeae261e3e278d0d7fcff6a39e2d972))
+- Narrow the `@mysten/sui` peer dependency from `^2.0.0` to `~2.22.0` ([e651289](https://github.com/scallop-io/sui-kit/commit/e65128943c43dc9106c63db6e5c6b3d98c3577ed))
+
 ### [2.2.0](https://github.com/scallop-io/sui-kit/compare/v2.1.0...v2.2.0) (2026-07-06)
 
 ### Added

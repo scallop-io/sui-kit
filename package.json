@@ -1,6 +1,6 @@
 {
 	"name": "@scallop-io/sui-kit",
-	"version": "3.0.0",
+	"version": "4.0.0",
 	"description": "Toolkit for interacting with SUI network",
 	"keywords": [
 		"sui",
@@ -36,6 +36,7 @@
 		"dist",
 		"src"
 	],
+	"packageManager": "pnpm@12.18.0",
 	"scripts": {
 		"clean": "rm -rf tsconfig.tsbuildinfo ./dist",
 		"build": "npm run build:types && npm run build:prod",
@@ -64,20 +65,20 @@
 		"doc": "typedoc --out docs src/index.ts"
 	},
 	"dependencies": {
-		"@mysten/bcs": "^2.0.1",
-		"@scure/bip39": "^1.5.4",
+		"@mysten/bcs": "^2.1.4",
+		"@scure/bip39": "^2.4.0",
 		"assert": "^2.1.0",
 		"bech32": "^2.0.0"
 	},
 	"peerDependencies": {
-		"@mysten/sui": "~2.22.0"
+		"@mysten/sui": "^3.0.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.5.0",
 		"@commitlint/cli": "^18.0.0",
 		"@commitlint/config-conventional": "^18.0.0",
 		"@commitlint/prompt-cli": "^18.0.0",
-		"@mysten/sui": "^2.17.0",
+		"@mysten/sui": "3.0.1",
 		"@protobuf-ts/grpcweb-transport": "^2.11.1",
 		"@protobuf-ts/runtime-rpc": "^2.11.1",
 		"@types/chai": "^5.2.2",
@@ -98,7 +99,7 @@
 		"typedoc": "^0.25.2",
 		"typescript": "5.5.4",
 		"valibot": "^0.36.0",
-		"vite": "^8.0.16",
+		"vite": "8.3.8",
 		"vitest": "4.1.8"
 	},
 	"lint-staged": {

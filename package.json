@@ -36,6 +36,7 @@
 		"dist",
 		"src"
 	],
+	"packageManager": "pnpm@12.18.0",
 	"scripts": {
 		"clean": "rm -rf tsconfig.tsbuildinfo ./dist",
 		"build": "npm run build:types && npm run build:prod",
@@ -65,12 +66,12 @@
 	},
 	"dependencies": {
 		"@mysten/bcs": "^2.1.4",
-		"@scure/bip39": "^1.5.4",
+		"@scure/bip39": "^2.4.0",
 		"assert": "^2.1.0",
 		"bech32": "^2.0.0"
 	},
 	"peerDependencies": {
-		"@mysten/sui": "~2.22.0 || ^3.0.0"
+		"@mysten/sui": "^3.0.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.5.0",
